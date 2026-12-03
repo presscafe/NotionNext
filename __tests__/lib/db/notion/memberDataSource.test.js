@@ -1,6 +1,7 @@
 import {
   fetchMembersFromOfficialAPI,
-  mapOfficialMemberPage
+  mapOfficialMemberPage,
+  NOTION_DATA_SOURCE_API_VERSION
 } from '@/lib/db/notion/memberDataSource'
 
 const originalEnv = process.env
@@ -85,5 +86,42 @@ describe('memberDataSource', () => {
       start_cursor: 'cursor-2'
     })
     expect(members.map(member => member.id)).toEqual(['member-1'])
+  })
+
+  it('queries the data source endpoint with a supported Notion-Version', async () => {
+    process.env.NOTION_API_TOKEN = 'secret'
+    process.env.NOTION_MEMBERS_DATA_SOURCE_ID = 'source-id'
+
+    global.fetch.mockResolvedValueOnce({
+      ok: true,
+      json: () =>
+        Promise.resolve({ has_more: false, next_cursor: null, results: [] })
+    })
+
+    await fetchMembersFromOfficialAPI()
+
+    const [url, options] = global.fetch.mock.calls[0]
+    expect(url).toBe('https://api.notion.com/v1/data_sources/source-id/query')
+    // 该端点自 2025-09-03 起才存在，2022-06-28 会直接失败
+    expect(NOTION_DATA_SOURCE_API_VERSION).toBe('2025-09-03')
+    expect(options.headers['Notion-Version']).toBe('2025-09-03')
+  })
+
+  it('returns an empty list and logs the response body when the API fails', async () => {
+    process.env.NOTION_API_TOKEN = 'secret'
+    process.env.NOTION_MEMBERS_DATA_SOURCE_ID = 'source-id'
+    const error = jest.spyOn(console, 'error').mockImplementation(() => {})
+
+    global.fetch.mockResolvedValueOnce({
+      ok: false,
+      status: 404,
+      text: () => Promise.resolve('not found')
+    })
+
+    const members = await fetchMembersFromOfficialAPI()
+
+    expect(members).toEqual([])
+    expect(error).toHaveBeenCalledWith(expect.stringContaining('404'))
+    error.mockRestore()
   })
 })
