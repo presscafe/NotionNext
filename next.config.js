@@ -2,6 +2,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const BLOG = require('./blog.config')
 const { extractLangPrefix } = require('./lib/utils/pageId')
+const { parseRedirectRules } = require('./lib/utils/redirects')
 const { isExport } = require('./lib/utils/buildMode')
 const { getStaticPageGenerationTimeoutSec } = require('./lib/build/buildEnv')
 
@@ -252,6 +253,7 @@ const nextConfig = {
   },
 
   // 默认将feed重定向至 /public/rss/feed.xml
+  // 追加环境变量 REDIRECTS 中的自定义 301/302 规则
   redirects: process.env.EXPORT
     ? undefined
     : () => {
@@ -260,7 +262,8 @@ const nextConfig = {
           source: '/feed',
           destination: '/rss/feed.xml',
           permanent: true
-        }
+        },
+        ...parseRedirectRules(process.env.REDIRECTS)
       ]
     },
   // 重写url
