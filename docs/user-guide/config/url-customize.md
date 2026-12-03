@@ -138,6 +138,30 @@ NEXT_PUBLIC_INNER_PAGE_URL_PARENT_PATH=true
 
 这只是内页访问路径的显示和导航优化。未收录子页面不会因此自动进入 sitemap、RSS 或站内搜索；如果页面需要稳定 SEO 收录，仍建议把它加入 NotionNext 主数据库，并配置明确的 `slug`。
 
+## 自定义 301/302 重定向
+
+站点支持通过环境变量 `REDIRECTS` 配置自定义重定向，修改后需要重新构建（或重新部署）才会生效。
+
+当站点改版、迁移文章路径，或需要把旧地址指向新地址时，可以在部署平台添加环境变量：
+
+```bash
+REDIRECTS='[{"source":"/old-post","destination":"/article/new-post","permanent":true},{"source":"/promo","destination":"https://example.com/landing","permanent":false}]'
+```
+
+也支持简写对象形式（默认 301 永久重定向）：
+
+```bash
+REDIRECTS='{"/old-post":"/article/new-post"}'
+```
+
+规则说明：
+
+- `source` 必须是以 `/` 开头的站内路径。
+- `destination` 可以是站内路径，或 `https://` 开头的完整地址；不支持 `http://` 与 `//` 形式，避免开放重定向。
+- `permanent` 省略时默认为 `true`（301）；设为 `false` 即 302 临时重定向。也可以用 `status` 指定 301 / 302 / 307 / 308。
+- JSON 解析失败或单条规则非法时，该规则会被忽略，并在构建日志中打印告警，不会导致构建失败。
+- 静态导出模式（`EXPORT=true`）下重定向不生效。
+
 ## 原文链接
 
 https://docs.tangly1024.com/article/notion-next-url-customize
